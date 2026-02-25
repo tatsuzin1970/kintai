@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="勤怠修正">
+<meta name="theme-color" content="#1e40af">
+<title>勤怠修正申請書</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0f172a; --card: rgba(255,255,255,0.04); --border: rgba(255,255,255,0.08);
+    --text: #e2e8f0; --sub: #94a3b8; --dim: #64748b;
+    --blue: #3b82f6; --green: #10b981; --red: #ef4444; --amber: #f59e0b; --purple: #8b5cf6;
+    --input-bg: rgba(255,255,255,0.06); --input-border: rgba(255,255,255,0.1);
+    --yellow-bg: rgba(255,242,204,0.08);
+  }
+  html, body { 
+    min-height: 100vh; background: linear-gradient(165deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+    font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Segoe UI', sans-serif;
+    color: var(--text); -webkit-font-smoothing: antialiased;
+  }
+  body { padding-bottom: 100px; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1e40af, #3b82f6);
+    padding: 20px 16px 16px; position: sticky; top: 0; z-index: 50;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .header-sub { font-size: 10px; letter-spacing: 2px; opacity: 0.7; font-weight: 600; text-transform: uppercase; }
+  .header h1 { margin: 2px 0 0; font-size: 20px; font-weight: 800; letter-spacing: 1px; color: #fff; }
+  .btn-reset {
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 10px; padding: 8px 14px; color: #fff; font-size: 13px; font-weight: 700;
+    cursor: pointer; backdrop-filter: blur(8px); letter-spacing: 1px;
+  }
+  .btn-reset:active { background: rgba(255,255,255,0.25); }
+
+  .container { max-width: 480px; margin: 0 auto; padding: 0 12px; }
+
+  /* Card */
+  .card { margin-top: 12px; border-radius: 16px; overflow: hidden; background: var(--card); border: 1px solid var(--border); }
+  .card-head {
+    padding: 12px 16px; display: flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(37,99,235,0.1));
+  }
+  .card-head.red { background: linear-gradient(135deg, rgba(220,38,38,0.2), rgba(239,68,68,0.12)); }
+  .card-head.green { background: linear-gradient(135deg, rgba(16,185,129,0.15), rgba(5,150,105,0.1)); }
+  .card-icon { font-size: 16px; }
+  .card-title { font-weight: 800; font-size: 14px; letter-spacing: 0.5px; }
+  .card-sub { font-size: 10px; color: var(--sub); margin-top: 1px; }
+  .card-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Input */
+  .field-label { font-size: 11px; color: var(--sub); margin-bottom: 4px; font-weight: 600; }
+  input, textarea, select {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--input-border); background: var(--input-bg);
+    color: var(--text); font-size: 15px; font-weight: 600; outline: none;
+    font-family: inherit; transition: border 0.2s;
+  }
+  input:focus, textarea:focus { border-color: rgba(59,130,246,0.5); }
+  input[type="time"] { text-align: center; font-size: 14px; }
+  input[type="date"] { font-size: 14px; }
+  textarea { height: 80px; resize: vertical; }
+
+  /* Grid helpers */
+  .grid-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .grid-half { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Time row */
+  .time-row { display: flex; align-items: center; gap: 8px; }
+  .time-label { width: 52px; font-size: 11px; font-weight: 700; flex-shrink: 0; text-align: right; }
+  .time-label.accent { color: var(--sub); }
+  .time-arrow { color: #475569; font-weight: 800; font-size: 14px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-top: 16px; background: rgba(255,255,255,0.05); border-radius: 14px; padding: 4px; }
+  .tab-btn {
+    flex: 1; padding: 12px 8px; border-radius: 12px; border: none;
+    background: transparent; color: var(--dim); font-size: 14px; font-weight: 800;
+    cursor: pointer; transition: all 0.25s; letter-spacing: 1px;
+  }
+  .tab-btn.active { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; }
+  .tab-btn.active-red { background: linear-gradient(135deg, #dc2626, #ef4444); color: #fff; }
+
+  /* Reason buttons */
+  .reason-btns { display: flex; gap: 8px; }
+  .reason-btn {
+    flex: 1; padding: 10px 4px; border-radius: 10px; border: none;
+    background: rgba(255,255,255,0.06); color: var(--sub);
+    font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+  }
+  .reason-btn.active {
+    background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff;
+    box-shadow: 0 2px 12px rgba(59,130,246,0.4);
+  }
+
+  /* Shift accordion */
+  .shift-head {
+    padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+    transition: background 0.2s;
+  }
+  .shift-head.has-data { background: linear-gradient(135deg, rgba(59,130,246,0.18), rgba(37,99,235,0.12)); }
+  .shift-head-left { display: flex; align-items: center; gap: 8px; }
+  .shift-summary { font-size: 11px; color: var(--sub); margin-top: 1px; }
+  .shift-chevron { font-size: 18px; transition: transform 0.3s; }
+  .shift-chevron.open { transform: rotate(180deg); }
+
+  /* Stat boxes */
+  .stat-box {
+    padding: 10px 8px; border-radius: 10px; text-align: center;
+    background: rgba(59,130,246,0.07); border: 1px solid rgba(59,130,246,0.2);
+  }
+  .stat-box.green { background: rgba(16,185,129,0.07); border-color: rgba(16,185,129,0.2); }
+  .stat-box.amber { background: rgba(245,158,11,0.07); border-color: rgba(245,158,11,0.2); }
+  .stat-box.purple { background: rgba(139,92,246,0.07); border-color: rgba(139,92,246,0.2); }
+  .stat-label { font-size: 10px; color: var(--sub); font-weight: 600; margin-bottom: 3px; }
+  .stat-val { font-size: 17px; font-weight: 900; letter-spacing: 1px; }
+  .stat-val.blue { color: var(--blue); }
+  .stat-val.green { color: var(--green); }
+  .stat-val.amber { color: var(--amber); }
+  .stat-val.purple { color: var(--purple); }
+  .stat-val.big { font-size: 22px; }
+
+  /* Reverse calc */
+  .target-input-row { display: flex; align-items: center; gap: 6px; }
+  .target-input {
+    width: 70px; text-align: center; font-size: 22px; font-weight: 800;
+    padding: 10px 8px; border-radius: 10px;
+    border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text);
+    outline: none;
+  }
+  .target-input:focus { border-color: rgba(239,68,68,0.5); }
+  .target-unit { font-size: 20px; font-weight: 800; color: var(--dim); }
+  .calc-panel {
+    margin-top: 16px; padding: 16px; border-radius: 14px;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  }
+  .calc-row { display: flex; justify-content: space-between; margin-bottom: 12px; }
+  .calc-row-label { font-size: 12px; color: var(--sub); }
+  .calc-row-val { font-size: 16px; font-weight: 800; }
+  .progress-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.08); margin-bottom: 16px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+  .result-box {
+    padding: 20px; border-radius: 14px; text-align: center;
+    border: 1px solid rgba(239,68,68,0.2);
+    background: linear-gradient(135deg, rgba(239,68,68,0.12), rgba(220,38,38,0.08));
+  }
+  .result-box.achieved {
+    border-color: rgba(16,185,129,0.3);
+    background: linear-gradient(135deg, rgba(16,185,129,0.15), rgba(5,150,105,0.1));
+  }
+  .result-remaining-label { font-size: 11px; color: #f87171; font-weight: 600; margin-bottom: 4px; }
+  .result-remaining { font-size: 36px; font-weight: 900; color: #ef4444; letter-spacing: 2px; }
+  .result-endtime {
+    margin-top: 14px; padding: 10px 16px; border-radius: 10px;
+    background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.2);
+  }
+  .result-endtime-label { font-size: 11px; color: #93c5fd; margin-bottom: 2px; }
+  .result-endtime-val { font-size: 24px; font-weight: 900; color: #60a5fa; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal {
+    background: #1e293b; border-radius: 20px; padding: 28px; width: 100%; max-width: 340;
+    border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .modal-icon { font-size: 40px; text-align: center; margin-bottom: 12px; }
+  .modal-title { font-size: 17px; font-weight: 800; text-align: center; margin-bottom: 8px; }
+  .modal-msg { font-size: 13px; color: var(--sub); text-align: center; margin-bottom: 24px; line-height: 1.6; }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-btn {
+    flex: 1; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .modal-btn-cancel { border: 1px solid rgba(255,255,255,0.15); background: transparent; color: var(--sub); }
+  .modal-btn-confirm {
+    border: none; background: linear-gradient(135deg, #dc2626, #ef4444); color: #fff;
+    box-shadow: 0 4px 16px rgba(220,38,38,0.4);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    background: #10b981; color: #fff; padding: 10px 24px; border-radius: 50px;
+    font-size: 14px; font-weight: 700; box-shadow: 0 4px 20px rgba(16,185,129,0.4);
+    z-index: 200; animation: toastIn 0.3s ease;
+  }
+  @keyframes toastIn { from { opacity:0; transform: translateX(-50%) translateY(10px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }
+
+  .hidden { display: none !important; }
+
+  /* Number input hide spinners */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div>
+    <div class="header-sub">Attendance Correction</div>
+    <h1>勤怠修正申請書</h1>
+  </div>
+  <button class="btn-reset" onclick="showResetModal()">リセット</button>
+</div>
+
+<div class="container">
+
+  <!-- Basic Info -->
+  <div class="card">
+    <div class="card-head"><span class="card-icon">📋</span><span class="card-title">基本情報</span></div>
+    <div class="card-body">
+      <div><div class="field-label">申請日</div><input type="date" id="applicationDate"></div>
+      <div><div class="field-label">勤務実績修正日</div><input type="date" id="correctionDate"></div>
+      <div class="grid-2">
+        <div><div class="field-label">社員ｺｰﾄﾞ</div><input id="employeeCode"></div>
+        <div><div class="field-label">氏名</div><input id="employeeName"></div>
+      </div>
+      <div>
+        <div class="field-label">修正理由</div>
+        <div class="reason-btns">
+          <button class="reason-btn" data-reason="1" onclick="setReason(this)">1: 打刻忘れ</button>
+          <button class="reason-btn" data-reason="2" onclick="setReason(this)">2: 区分ミス</button>
+          <button class="reason-btn" data-reason="9" onclick="setReason(this)">9: その他</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="before" onclick="switchTab('before')">修正前</button>
+    <button class="tab-btn" data-tab="after" onclick="switchTab('after')">修正後</button>
+    <button class="tab-btn" data-tab="calc" onclick="switchTab('calc')">逆算</button>
+  </div>
+
+  <!-- TAB: Before -->
+  <div id="tab-before">
+    <div class="card" id="before-shift-0">
+      <div class="card-head"><span class="card-icon">🕐</span><div><span class="card-title">シフト 1</span><div class="card-sub">修正前の記録</div></div></div>
+      <div class="card-body">
+        <div class="time-row"><span class="time-label">勤務</span><input type="time" id="b0start"><span class="time-arrow">→</span><input type="time" id="b0end"></div>
+        <div class="time-row"><span class="time-label accent">休憩①</span><input type="time" id="b0brk1s"><span class="time-arrow">→</span><input type="time" id="b0brk1e"></div>
+        <div class="time-row"><span class="time-label accent">休憩②</span><input type="time" id="b0brk2s"><span class="time-arrow">→</span><input type="time" id="b0brk2e"></div>
+        <div class="grid-half">
+          <div><div class="field-label">勤務時間</div><input id="b0work" placeholder="0:00"></div>
+          <div><div class="field-label">超勤時間</div><input id="b0ot" placeholder="0:00"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="before-shift-1">
+      <div class="card-head"><span class="card-icon">🕑</span><div><span class="card-title">シフト 2</span><div class="card-sub">修正前の記録</div></div></div>
+      <div class="card-body">
+        <div class="time-row"><span class="time-label">勤務</span><input type="time" id="b1start"><span class="time-arrow">→</span><input type="time" id="b1end"></div>
+        <div class="time-row"><span class="time-label accent">休憩①</span><input type="time" id="b1brk1s"><span class="time-arrow">→</span><input type="time" id="b1brk1e"></div>
+        <div class="time-row"><span class="time-label accent">休憩②</span><input type="time" id="b1brk2s"><span class="time-arrow">→</span><input type="time" id="b1brk2e"></div>
+        <div class="grid-half">
+          <div><div class="field-label">勤務時間</div><input id="b1work" placeholder="0:00"></div>
+          <div><div class="field-label">超勤時間</div><input id="b1ot" placeholder="0:00"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: After -->
+  <div id="tab-after" class="hidden">
+    <!-- Shift 1 -->
+    <div class="card" id="after-shift-0">
+      <div class="shift-head" onclick="toggleShift(0)">
+        <div class="shift-head-left">
+          <span style="font-size:18px">🕐</span>
+          <div>
+            <div style="font-weight:800;font-size:14px">シフト 1</div>
+            <div class="shift-summary" id="a0summary"></div>
+          </div>
+        </div>
+        <span class="shift-chevron open" id="a0chevron">▾</span>
+      </div>
+      <div class="card-body" id="a0body">
+        <div class="time-row"><span class="time-label">勤務</span><input type="time" id="a0start" oninput="calc()"><span class="time-arrow">→</span><input type="time" id="a0end" oninput="calc()"></div>
+        <div class="time-row"><span class="time-label accent">休憩①</span><input type="time" id="a0brk1s" oninput="calc()"><span class="time-arrow">→</span><input type="time" id="a0brk1e" oninput="calc()"></div>
+        <div class="time-row"><span class="time-label accent">休憩②</span><input type="time" id="a0brk2s" oninput="calc()"><span class="time-arrow">→</span><input type="time" id="a0brk2e" oninput="calc()"></div>
+        <div class="grid-3">
+          <div class="stat-box"><div class="stat-label">勤務時間</div><div class="stat-val blue" id="a0net">—</div></div>
+          <div class="stat-box amber"><div class="stat-label">超勤</div><div class="stat-val amber" id="a0ot">—</div></div>
+          <div class="stat-box purple"><div class="stat-label">深夜</div><div class="stat-val purple" id="a0night">—</div></div>
+        </div>
+      </div>
+    </div>
+    <!-- Shift 2 -->
+    <div class="card" id="after-shift-1">
+      <div class="shift-head" onclick="toggleShift(1)">
+        <div class="shift-head-left">
+          <span style="font-size:18px">🕑</span>
+          <div>
+            <div style="font-weight:800;font-size:14px">シフト 2</div>
+            <div class="shift-summary" id="a1summary"></div>
+          </div>
+        </div>
+        <span class="shift-chevron" id="a1chevron">▾</span>
+      </div>
+      <div class="card-body hidden" id="a1body">
+        <div class="time-row"><span class="time-label">勤務</span><input type="time" id="a1start" oninput="calc()"><span class="time-arrow">→</span><input type="time" id="a1end" oninput="calc()"></div>
+        <div class="time-row"><span class="time-label accent">休憩①</span><input type="time" id="a1brk1s" oninput="calc()"><span class="time-arrow">→</span><input type="time" id="a1brk1e" oninput="calc()"></div>
+        <div class="time-row"><span class="time-label accent">休憩②</span><input type="time" id="a1brk2s" oninput="calc()"><span class="time-arrow">→</span><input type="time" id="a1brk2e" oninput="calc()"></div>
+        <div class="grid-3">
+          <div class="stat-box"><div class="stat-label">勤務時間</div><div class="stat-val blue" id="a1net">—</div></div>
+          <div class="stat-box amber"><div class="stat-label">超勤</div><div class="stat-val amber" id="a1ot">—</div></div>
+          <div class="stat-box purple"><div class="stat-label">深夜</div><div class="stat-val purple" id="a1night">—</div></div>
+        </div>
+      </div>
+    </div>
+    <!-- Totals -->
+    <div class="card">
+      <div class="card-head green"><span class="card-icon">📊</span><span class="card-title">合計</span></div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div class="stat-box green"><div class="stat-label">勤務時間</div><div class="stat-val big green" id="totalWork">—</div></div>
+          <div class="stat-box amber"><div class="stat-label">超勤時間</div><div class="stat-val amber" id="totalOT">—</div></div>
+          <div class="stat-box purple"><div class="stat-label">深夜時間</div><div class="stat-val purple" id="totalNight">—</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Reverse Calc -->
+  <div id="tab-calc" class="hidden">
+    <div class="card">
+      <div class="card-head red"><span class="card-icon">🎯</span><span class="card-title">逆算シミュレーター</span></div>
+      <div class="card-body">
+        <div>
+          <div class="field-label">目標勤務時間</div>
+          <div class="target-input-row">
+            <input type="number" class="target-input" id="targetH" min="0" max="24" placeholder="0" inputmode="numeric" oninput="calc()">
+            <span class="target-unit">時間</span>
+            <input type="number" class="target-input" id="targetM" min="0" max="59" placeholder="00" inputmode="numeric" oninput="calc()">
+            <span class="target-unit">分</span>
+          </div>
+        </div>
+        <div class="calc-panel">
+          <div class="calc-row">
+            <span class="calc-row-label">現在の勤務時間</span>
+            <span class="calc-row-val" style="color:var(--green)" id="calcCurrent">0:00</span>
+          </div>
+          <div class="calc-row">
+            <span class="calc-row-label">目標</span>
+            <span class="calc-row-val" style="color:var(--dim)" id="calcTarget">—</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0;background:linear-gradient(90deg,#f59e0b,#fbbf24)"></div></div>
+          <div id="resultBox" class="result-box">
+            <div style="color:var(--dim);font-size:14px">目標時間を入力してください</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notes -->
+  <div class="card">
+    <div class="card-head"><span class="card-icon">📝</span><span class="card-title">備考</span></div>
+    <div class="card-body">
+      <textarea id="notes" placeholder="その他の理由など..."></textarea>
+    </div>
+  </div>
+
+</div>
+
+<!-- Reset Modal -->
+<div class="modal-overlay hidden" id="resetModal" onclick="hideResetModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-icon">⚠️</div>
+    <div class="modal-title">リセット確認</div>
+    <div class="modal-msg">入力内容をすべてクリアします。<br>よろしいですか？</div>
+    <div class="modal-btns">
+      <button class="modal-btn modal-btn-cancel" onclick="hideResetModal()">キャンセル</button>
+      <button class="modal-btn modal-btn-confirm" onclick="doReset()">リセット</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast hidden" id="toast"></div>
+
+<script>
+// ===== State =====
+let currentTab = 'before';
+let openShift = 0;
+
+// ===== Tab switching =====
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('tab-before').classList.toggle('hidden', tab !== 'before');
+  document.getElementById('tab-after').classList.toggle('hidden', tab !== 'after');
+  document.getElementById('tab-calc').classList.toggle('hidden', tab !== 'calc');
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    const t = b.dataset.tab;
+    b.className = 'tab-btn' + (t === tab ? (t === 'calc' ? ' active-red' : ' active') : '');
+  });
+}
+
+// ===== Reason =====
+function setReason(btn) {
+  document.querySelectorAll('.reason-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ===== Shift accordion =====
+function toggleShift(idx) {
+  const wasOpen = openShift === idx;
+  openShift = wasOpen ? -1 : idx;
+  [0, 1].forEach(i => {
+    const body = document.getElementById(`a${i}body`);
+    const chev = document.getElementById(`a${i}chevron`);
+    const head = document.querySelector(`#after-shift-${i} .shift-head`);
+    const isOpen = openShift === i;
+    body.classList.toggle('hidden', !isOpen);
+    chev.classList.toggle('open', isOpen);
+    const hasData = document.getElementById(`a${i}start`).value || document.getElementById(`a${i}end`).value;
+    head.classList.toggle('has-data', !!hasData);
+  });
+  updateSummaries();
+}
+
+function updateSummaries() {
+  [0, 1].forEach(i => {
+    const s = document.getElementById(`a${i}start`).value;
+    const e = document.getElementById(`a${i}end`).value;
+    const el = document.getElementById(`a${i}summary`);
+    if (openShift !== i && (s || e)) {
+      const net = calcShiftNet(i);
+      el.textContent = `${s || '?'}〜${e || '?'} ／ ${fmtDur(net)}`;
+    } else {
+      el.textContent = '';
+    }
+  });
+}
+
+// ===== Calculation helpers =====
+function parseTimeStr(str) {
+  if (!str) return null;
+  const [h, m] = str.split(':').map(Number);
+  if (isNaN(h) || isNaN(m)) return null;
+  return h * 60 + m;
+}
+
+function dur(startId, endId) {
+  const s = parseTimeStr(document.getElementById(startId).value);
+  const e = parseTimeStr(document.getElementById(endId).value);
+  if (s == null || e == null) return 0;
+  let d = e - s;
+  if (d < 0) d += 1440;
+  return d;
+}
+
+function nightMin(startId, endId) {
+  const s = parseTimeStr(document.getElementById(startId).value);
+  const e = parseTimeStr(document.getElementById(endId).value);
+  if (s == null || e == null) return 0;
+  let n = 0;
+  const overnight = e < s;
+  if (!overnight) {
+    if (s < 300) n += Math.max(0, Math.min(e, 300) - s);
+    if (e > 1320) n += Math.max(0, e - Math.max(s, 1320));
+  } else {
+    n += Math.max(0, 1440 - Math.max(s, 1320));
+    n += Math.max(0, Math.min(e, 300));
+  }
+  return n;
+}
+
+function calcShiftNet(i) {
+  const work = dur(`a${i}start`, `a${i}end`);
+  const brk1 = dur(`a${i}brk1s`, `a${i}brk1e`);
+  const brk2 = dur(`a${i}brk2s`, `a${i}brk2e`);
+  return Math.max(0, work - brk1 - brk2);
+}
+
+function fmtDur(m) {
+  if (m == null || isNaN(m)) return '—';
+  const neg = m < 0; m = Math.abs(Math.round(m));
+  return `${neg ? '-' : ''}${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+}
+
+// ===== Main calc =====
+function calc() {
+  const net0 = calcShiftNet(0), net1 = calcShiftNet(1);
+  const ot0 = Math.max(0, net0 - 480), ot1 = Math.max(0, net1 - 480);
+  const n0 = nightMin('a0start', 'a0end'), n1 = nightMin('a1start', 'a1end');
+  const total = net0 + net1;
+  const totalOT = Math.max(0, total - 480);
+  const totalN = n0 + n1;
+
+  document.getElementById('a0net').textContent = fmtDur(net0);
+  document.getElementById('a0ot').textContent = fmtDur(ot0);
+  document.getElementById('a0night').textContent = fmtDur(n0);
+  document.getElementById('a1net').textContent = fmtDur(net1);
+  document.getElementById('a1ot').textContent = fmtDur(ot1);
+  document.getElementById('a1night').textContent = fmtDur(n1);
+  document.getElementById('totalWork').textContent = fmtDur(total);
+  document.getElementById('totalOT').textContent = fmtDur(totalOT);
+  document.getElementById('totalNight').textContent = fmtDur(totalN);
+
+  // Reverse calc
+  const tH = parseInt(document.getElementById('targetH').value) || 0;
+  const tM = parseInt(document.getElementById('targetM').value) || 0;
+  const hasTarget = document.getElementById('targetH').value !== '' || document.getElementById('targetM').value !== '';
+  const targetMin = tH * 60 + tM;
+
+  document.getElementById('calcCurrent').textContent = fmtDur(total);
+  document.getElementById('calcTarget').textContent = hasTarget ? fmtDur(targetMin) : '—';
+
+  const pct = hasTarget && targetMin > 0 ? Math.min(100, (total / targetMin) * 100) : 0;
+  const achieved = hasTarget && total >= targetMin;
+  const fill = document.getElementById('progressFill');
+  fill.style.width = pct + '%';
+  fill.style.background = achieved ? 'linear-gradient(90deg,#10b981,#34d399)' : 'linear-gradient(90deg,#f59e0b,#fbbf24)';
+
+  const box = document.getElementById('resultBox');
+  if (!hasTarget) {
+    box.className = 'result-box';
+    box.innerHTML = '<div style="color:var(--dim);font-size:14px">目標時間を入力してください</div>';
+  } else if (achieved) {
+    box.className = 'result-box achieved';
+    box.innerHTML = '<div style="font-size:32px;margin-bottom:4px">🎉</div><div style="font-size:22px;font-weight:900;color:#10b981">達成済み！</div>';
+  } else {
+    const remain = targetMin - total;
+    let endHtml = '';
+    // Check if a shift is "in progress" (start filled, end empty)
+    const a1s = document.getElementById('a1start').value;
+    const a1e = document.getElementById('a1end').value;
+    const a0s = document.getElementById('a0start').value;
+    const a0e = document.getElementById('a0end').value;
+    
+    if (a1s && !a1e) {
+      const base = parseTimeStr(a1s);
+      const brk2 = dur('a1brk2s', 'a1brk2e');
+      const endMin = (base + remain + brk2) % 1440;
+      endHtml = `<div class="result-endtime"><div class="result-endtime-label">必要な終了時刻（目安）</div><div class="result-endtime-val">${fmtDur(endMin)}</div></div>`;
+    } else if (a0s && !a0e) {
+      const base = parseTimeStr(a0s);
+      const brk1 = dur('a0brk1s', 'a0brk1e');
+      const brk2 = dur('a0brk2s', 'a0brk2e');
+      const endMin = (base + targetMin + brk1 + brk2) % 1440;
+      endHtml = `<div class="result-endtime"><div class="result-endtime-label">必要な終了時刻（目安）</div><div class="result-endtime-val">${fmtDur(endMin)}</div></div>`;
+    }
+    box.className = 'result-box';
+    box.innerHTML = `<div class="result-remaining-label">あと必要な時間</div><div class="result-remaining">${fmtDur(remain)}</div>${endHtml}`;
+  }
+
+  updateSummaries();
+  // Update shift head states
+  [0,1].forEach(i => {
+    const head = document.querySelector(`#after-shift-${i} .shift-head`);
+    const hasData = document.getElementById(`a${i}start`).value || document.getElementById(`a${i}end`).value;
+    head.classList.toggle('has-data', !!hasData);
+  });
+}
+
+// ===== Reset =====
+function showResetModal() { document.getElementById('resetModal').classList.remove('hidden'); }
+function hideResetModal() { document.getElementById('resetModal').classList.add('hidden'); }
+
+function doReset() {
+  document.querySelectorAll('input, textarea').forEach(el => { el.value = ''; });
+  document.querySelectorAll('.reason-btn').forEach(b => b.classList.remove('active'));
+  calc();
+  hideResetModal();
+  showToast('リセットしました');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = '✓ ' + msg;
+  t.classList.remove('hidden');
+  setTimeout(() => t.classList.add('hidden'), 2000);
+}
+
+// Init
+switchTab('after');
+toggleShift(0);
+</script>
+</body>
+</html>
